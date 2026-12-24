@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+	<meta name="description" content="Build a magical base, shoot down what the enemy sends across the lava, and blow up their Keep.">
+	<meta name="theme-color" content="#23173d">
+	<meta name="mobile-web-app-capable" content="yes">
+	<meta name="apple-mobile-web-app-capable" content="yes">
+	<meta name="apple-mobile-web-app-title" content="Hex and Boom">
+	<title>Hex and Boom: Fantasy Missile Defence</title>
+	<style>
+@font-face { font-family: 'Lilita One'; src: url('LilitaOne-Regular.ttf'); font-display: swap; }
+html, body, #canvas { margin: 0; padding: 0; border: 0; }
+body {
+	background: #23173d;
+	color: #fff;
+	font-family: 'Lilita One', system-ui, sans-serif;
+	overflow: hidden;
+	touch-action: none;
+	-webkit-user-select: none;
+	user-select: none;
+}
+#canvas { display: block; }
+#canvas:focus { outline: none; }
+#status, #turn {
+	position: fixed;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 1.25rem;
+	padding: 1.5rem;
+	background: #23173d;
+	text-align: center;
+}
+#status img { width: min(34vh, 40vw); border-radius: 18%; }
+#status-progress { width: min(60vw, 22rem); height: 1rem; accent-color: #ffc928; }
+#status-notice { max-width: 34rem; line-height: 1.4; }
+#status-notice button { display: block; margin: 1rem auto 0; }
+#turn { display: none; z-index: 2; font-size: 1.6rem; }
+#turn svg { width: 7rem; }
+@media (orientation: portrait) and (pointer: coarse) { #turn { display: flex; } }
+button {
+	font: inherit;
+	font-size: 1.1rem;
+	color: #1d1033;
+	background: #ffc928;
+	border: 3px solid #1d1033;
+	border-radius: .8rem;
+	padding: .7rem 1.1rem;
+	min-height: 44px;
+	cursor: pointer;
+}
+#update {
+	position: fixed;
+	z-index: 3;
+	top: max(.75rem, env(safe-area-inset-top));
+	left: 50%;
+	transform: translateX(-50%);
+	white-space: nowrap;
+}
+[hidden] { display: none !important; }
+	</style>
+	<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+<link rel="manifest" href="index.manifest.json">
+
+</head>
+<body>
+	<canvas id="canvas">Your browser can't show this game.</canvas>
+	<noscript>Turn on JavaScript to play Hex and Boom.</noscript>
+
+	<div id="status">
+		<img src="index.512x512.png" alt="Hex and Boom">
+		<progress id="status-progress"></progress>
+		<div id="status-notice" hidden></div>
+	</div>
+
+	<div id="turn">
+		<svg viewBox="0 0 100 100" fill="none" stroke="#ffc928" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+			<rect x="10" y="50" width="80" height="42" rx="8"/><path d="M28 34a32 32 0 0 1 44-6M74 12v17H57"/>
+		</svg>
+		Turn your phone sideways to play
+	</div>
+
+	<button id="update" hidden>New version, tap to refresh</button>
+
+	<script src="index.js"></script>
+	<script>
+(function () {
+	const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":840500,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+	const engine = new Engine(GODOT_CONFIG);
+	const status = document.getElementById('status');
+	const progress = document.getElementById('status-progress');
+	const notice = document.getElementById('status-notice');
+
+	function showFailure(message) {
+		progress.hidden = true;
+		notice.hidden = false;
+		notice.textContent = message;
+		const retry = document.createElement('button');
+		retry.textContent = 'Try again';
+		retry.addEventListener('click', () => window.location.reload());
+		notice.appendChild(retry);
+	}
+
+	const missing = Engine.getMissingFeatures({ threads: false });
+	if (missing.length !== 0) {
+		showFailure('This browser is missing something the game needs: ' + missing.join(', '));
+	} else {
+		engine.startGame({
+			onProgress(current, total) {
+				if (current > 0 && total > 0) {
+					progress.max = total;
+					progress.value = current;
+				} else {
+					progress.removeAttribute('value');
+				}
+			},
+		}).then(() => status.remove(), (err) => {
+			console.error(err);
+			showFailure('The game could not load. Check your connection and try again.');
+		});
+	}
+
+	// Installed games keep running their saved copy, so offer each new version
+	// once it has fully downloaded. Godot registers the service worker itself.
+	if (!('serviceWorker' in navigator)) {
+		return;
+	}
+	const update = document.getElementById('update');
+	navigator.serviceWorker.ready.then((registration) => {
+		function offerWaiting() {
+			update.hidden = !(registration.waiting && registration.active);
+		}
+		function follow(worker) {
+			worker.addEventListener('statechange', offerWaiting);
+		}
+		offerWaiting();
+		if (registration.installing) {
+			follow(registration.installing);
+		}
+		registration.addEventListener('updatefound', () => follow(registration.installing));
+		// A phone can bring the game back from the background without reloading it.
+		document.addEventListener('visibilitychange', () => {
+			if (document.visibilityState === 'visible') {
+				registration.update().catch(() => {});
+			}
+		});
+		update.addEventListener('click', () => {
+			update.disabled = true;
+			navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload());
+			registration.waiting.postMessage('update');
+		});
+	});
+}());
+	</script>
+</body>
+</html>
+
