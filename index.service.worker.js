@@ -13,15 +13,15 @@ const FILES = {
  "index.apple-touch-icon.png": "2d6402ba14566656e7e1c51db49aacabbeec4e23253dfdae3a8e4a35798de11a",
  "index.audio.position.worklet.js": "9563a71ccf01e408b2ca37f5a0c9945a49f03c24971c3c7b88bc0c8f047a74a9",
  "index.audio.worklet.js": "5b476a9c9ce642c0ee4256436d1bc31d9c38f868aca0f9a8e2a57c18d2dec2a3",
- "index.html": "7196f2d02ee8fdb3eacdcaab44bd96bf4528aa75071ed9e23725937308e9bb91",
+ "index.html": "ec7b91606bacd26c0aa382ba35f57bf2a3e2c1b685d44349a18a970deb41428b",
  "index.icon.png": "6932af55924f5268ea5b087387cf14a9bcd13875a8c31942645d709ce3b77d51",
  "index.js": "c430d0e8fbfdbb756b1809ef7b5bb5a3131325ed100bd23c8ff9f353129bbd16",
  "index.manifest.json": "2092be4b39f26f54eb4179855b61927aa430a1bd5dc09eb92391883075a2d72e",
- "index.pck": "6afec7b515e9b5d37cece6cacd939281e4c57dae550bde7c8aeb8c410bbf8a4b",
+ "index.pck": "ea2eb5211800731d199962d9e4692b4407ccf21f6f9b4d5792247eac97f641f2",
  "index.png": "3cb4495c0b98dfbe4b663cbf2b6836473572339beb66d902367893162a70be0e",
  "index.wasm": "ff9a6dd128625680e56144c68144397c3ae8118f7b4af23ade85e5adee4446e0"
 };
-const VERSION = '7e343b2fa9d8';
+const VERSION = '71fb76d5ca7c';
 
 const SCOPE = self.registration.scope;
 // Every site on github.io/<user> shares one store, so keep to our own part of it.
